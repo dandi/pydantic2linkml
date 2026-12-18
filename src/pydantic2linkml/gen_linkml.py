@@ -75,13 +75,6 @@ ANY_CLASS_DEF = ClassDefinition(
 )
 
 
-def _validator_note(mode: str, function: Any) -> str:
-    return (
-        "Unable to translate the logic contained in "
-        f"the {mode} validation function, {function!r}."
-    )
-
-
 class LinkmlGenerator:
     """
     Instances of this class are single-use LinkML generators.
@@ -1025,7 +1018,10 @@ class SlotGenerator:
         mode = schema["type"].split("-")[1]
 
         function = schema["function"]["function"]
-        note = self._attach_note(_validator_note(mode, function))
+        note = self._attach_note(
+            "Unable to translate the logic contained in "
+            f"the {mode} validation function, {function!r}."
+        )
         if inspect.ismethod(function) and isinstance(function.__self__, type):
             self.bound_validator_notes[(mode, function.__func__)] = note
         if mode != "plain":
