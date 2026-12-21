@@ -1,6 +1,7 @@
 from collections.abc import Iterable
 from datetime import date, datetime, time
 from enum import Enum
+from fractions import Fraction
 from functools import partial
 from typing import Annotated, Literal, Optional, Union
 from unittest.mock import call
@@ -25,6 +26,7 @@ from pydantic import (
     conlist,
 )
 
+from pydantic2linkml.exceptions import TranslationNotImplementedError
 from pydantic2linkml.gen_linkml import LinkmlGenerator, SlotGenerator, ANY_CLASS_DEF
 from pydantic2linkml.tools import (
     fetch_defs,
@@ -225,6 +227,15 @@ class TestSlotGenerator:
         assert slot_gen._schema_type_to_method["model"] == slot_gen._model_schema
 
         assert not slot_gen._used
+
+    def test_unsupported_type_only_fails_when_used(self):
+        class Foo(BaseModel):
+            count: int
+            ratio: Fraction
+
+        assert translate_field_to_slot(Foo, "count").range == "integer"
+        with pytest.raises(TranslationNotImplementedError, match="fraction"):
+            translate_field_to_slot(Foo, "ratio")
 
     def test_any_schema(self):
         from typing import Any
