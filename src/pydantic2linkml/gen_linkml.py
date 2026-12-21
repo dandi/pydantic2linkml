@@ -8,7 +8,7 @@ from enum import Enum
 from functools import partial
 from itertools import chain
 from operator import itemgetter
-from typing import Any, Optional, Union
+from typing import Any, Optional, Union, get_args
 
 import pydantic
 from linkml_runtime.linkml_model import (
@@ -22,9 +22,6 @@ from linkml_runtime.linkml_model.meta import AnonymousSlotExpression
 from linkml_runtime.utils.schema_builder import SchemaBuilder
 from packaging import version
 from pydantic import BaseModel
-
-# noinspection PyProtectedMember
-from pydantic._internal import _typing_extra
 
 # noinspection PyProtectedMember
 from pydantic._internal._core_utils import CoreSchemaOrField
@@ -55,11 +52,6 @@ from pydantic2linkml.tools import (
 )
 
 pydantic_version = version.parse(pydantic.__version__)
-
-if pydantic_version >= version.parse("2.10"):
-    literal_values = _typing_extra.literal_values
-else:
-    literal_values = _typing_extra.all_literal_values
 
 logger = logging.getLogger(__name__)
 
@@ -396,25 +388,19 @@ class SlotGenerator:
             A dictionary containing the mapping of `CoreSchemaOrFieldType` to a
                 handler method for constructing the LinkML slot schema for that type.
 
-        Raises:
-            TypeError: If no method has been defined for constructing the slot schema
-                for one of the schema or field types
+        New core types should only fail when a field actually uses them.
         """
         mapping: dict[CoreSchemaOrFieldType, Callable[[CoreSchemaOrField], None]] = {}
-        core_schema_types: list[CoreSchemaOrFieldType] = literal_values(
-            CoreSchemaOrFieldType  # type: ignore
-        )
-        for key in core_schema_types:
+        for key in chain(
+            get_args(core_schema.CoreSchemaType),
+            get_args(core_schema.CoreSchemaFieldType),
+        ):
             method_name = f"_{key.replace('-', '_')}_schema"
-            try:
-                mapping[key] = getattr(self, method_name)
-            except AttributeError as e:  # pragma: no cover
-                raise TypeError(
-                    f"No method for constructing the slot schema for "
-                    f"core_schema.type={key!r} "
-                    f"(expected: {type(self).__name__}.{method_name})"
-                ) from e
+            mapping[key] = getattr(self, method_name, self._unsupported_schema)
         return mapping
+
+    def _unsupported_schema(self, schema: CoreSchemaOrField) -> None:
+        raise TranslationNotImplementedError(schema)
 
     def generate(self) -> SlotDefinition:
         """
