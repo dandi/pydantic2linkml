@@ -10,7 +10,6 @@ from itertools import chain
 from operator import itemgetter
 from typing import Any, Optional, Union, get_args
 
-import pydantic
 from linkml_runtime.linkml_model import (
     ClassDefinition,
     EnumDefinition,
@@ -20,7 +19,6 @@ from linkml_runtime.linkml_model import (
 )
 from linkml_runtime.linkml_model.meta import AnonymousSlotExpression
 from linkml_runtime.utils.schema_builder import SchemaBuilder
-from packaging import version
 from pydantic import BaseModel
 
 # noinspection PyProtectedMember
@@ -50,8 +48,6 @@ from pydantic2linkml.tools import (
     resolve_ref_schema,
     sort_dict,
 )
-
-pydantic_version = version.parse(pydantic.__version__)
 
 logger = logging.getLogger(__name__)
 
@@ -487,11 +483,6 @@ class SlotGenerator:
             f.name: getattr(sd, f.name) for f in fields(AnonymousSlotExpression)
         }
         return AnonymousSlotExpression(**ase_kwargs)
-
-    if pydantic_version >= version.parse("2.10"):
-
-        def _invalid_schema(self, schema: core_schema.InvalidSchema) -> None:
-            raise TranslationNotImplementedError(schema)
 
     def _any_schema(self, _schema: core_schema.AnySchema) -> None:
         """
@@ -1330,11 +1321,6 @@ class SlotGenerator:
 
     def _computed_field_schema(self, schema: core_schema.ComputedField) -> None:
         raise TranslationNotImplementedError(schema)
-
-    if pydantic_version >= version.parse("2.9"):
-        # Methods define when Pydantic version is 2.9 or later
-        def _complex_schema(self, schema: core_schema.ComplexSchema) -> None:
-            raise TranslationNotImplementedError(schema)
 
 
 def translate_defs(module_names: Iterable[str]) -> SchemaDefinition:

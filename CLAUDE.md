@@ -155,10 +155,9 @@ Options:
 ### Key Design Patterns
 
 - **Single-use generators**: Both `LinkmlGenerator` and `SlotGenerator` enforce one-time use via `GeneratorReuseError`. Instantiate a new object for each translation.
-- **Pydantic internals**: The code directly accesses `pydantic._internal` APIs
-  (marked with `# noinspection PyProtectedMember`). Test upgrades against both
-  Pydantic 2.10 and the latest 2.x release. A new core schema type should raise
-  `TranslationNotImplementedError` only when a field uses it.
+- The DANDI conversion uses Pydantic 2.14.4.
+  The converter reads Pydantic's internal core schemas.
+  Compare the generated LinkML before and after any Pydantic upgrade.
 - **Field distinction**: `get_locally_defined_fields()` separates fields annotated directly on a model from those inherited, enabling correct LinkML slot vs. slot_usage generation.
 - **Schema resolution**: Pydantic wraps many schemas in `definitions`/`definition-ref` indirection and function validators (`function-before`, `function-after`, etc.). `resolve_ref_schema()` and `strip_unneeded_wrapping_schema()` unwrap these before dispatch.
 

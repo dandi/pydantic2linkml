@@ -25,7 +25,6 @@ from pydantic import (
     condate,
     conlist,
 )
-from pydantic_core import core_schema
 
 from pydantic2linkml.exceptions import TranslationNotImplementedError
 from pydantic2linkml.gen_linkml import LinkmlGenerator, SlotGenerator, ANY_CLASS_DEF
@@ -229,10 +228,6 @@ class TestSlotGenerator:
 
         assert not slot_gen._used
 
-    @pytest.mark.skipif(
-        not hasattr(core_schema, "fraction_schema"),
-        reason="This pydantic-core version has no dedicated Fraction schema",
-    )
     def test_unsupported_type_only_fails_when_used(self):
         class Foo(BaseModel):
             count: int
